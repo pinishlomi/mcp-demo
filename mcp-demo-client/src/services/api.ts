@@ -77,4 +77,15 @@ export const taskApi = {
             })
         );
     },
+    async sendChatMessage(message: string): Promise<{ reply: string; toolsUsed: string[] }> {
+        const result = await handleResponse<{ data: { reply: string; toolsUsed: string[] } }>(
+            await fetch(`${API_BASE_URL}/chat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message }),
+            })
+        );
+        return result.data;
+    },
 };
+

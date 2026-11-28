@@ -4,6 +4,7 @@ import type { Task, TaskPayload, TaskPriority, TaskStats, TaskStatus } from "./t
 import { StatsCards } from "./components/StatsCards";
 import { TaskCard } from "./components/TaskCard";
 import { TaskModal } from "./components/TaskModal";
+import { ChatPanel } from "./components/ChatPanel";
 
 const INITIAL_STATS: TaskStats = {
   total: 0,
@@ -171,6 +172,7 @@ export function App() {
             onClose={() => setIsModalOpen(false)}
             onSave={handleSaveTask}
         />
+        <ChatPanel onTasksChanged={loadData} />
       </div>
   );
 }
