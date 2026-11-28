@@ -132,6 +132,34 @@ router.patch("/:id", async (req, res) => {
     }
 });
 
+router.patch("/:id/status", async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (Number.isNaN(id)) {
+            res.status(400).json({ error: "Invalid task ID" });
+            return;
+        }
+
+        const { status } = req.body;
+        const validStatuses: TaskStatus[] = ["todo", "in_progress", "done"];
+        if (!status || !validStatuses.includes(status)) {
+            res.status(400).json({ error: `Invalid status. Allowed: ${validStatuses.join(", ")}` });
+            return;
+        }
+
+        const updated = await updateTask(id, { status });
+        if (!updated) {
+            res.status(404).json({ error: "Task not found" });
+            return;
+        }
+
+        res.json({ data: updated });
+    } catch (error) {
+        console.error("Failed to update task status:", error);
+        res.status(500).json({ error: "Failed to update task status" });
+    }
+});
+
 router.put("/:id", async (req, res) => {
     try {
         const id = Number(req.params.id);
