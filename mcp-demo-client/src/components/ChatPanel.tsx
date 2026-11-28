@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { taskApi } from "../services/api";
 
+const STORAGE_KEY = "taskflow_gemini_api_key";
+
 interface ChatMessage {
     role: "user" | "assistant";
     text: string;
@@ -14,6 +16,10 @@ interface ChatPanelProps {
 
 export function ChatPanel({ onTasksChanged }: ChatPanelProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const [showKeyInput, setShowKeyInput] = useState(false);
+    const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem(STORAGE_KEY) ?? "");
+    const [keyDraft, setKeyDraft] = useState<string>(apiKey);
+    const [remaining, setRemaining] = useState<number | null>(null);
     const [input, setInput] = useState("");
     const [sending, setSending] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([
@@ -31,6 +37,20 @@ export function ChatPanel({ onTasksChanged }: ChatPanelProps) {
         }
     }, [messages, sending, isOpen]);
 
+    function handleSaveKey(e: FormEvent) {
+        e.preventDefault();
+        const trimmed = keyDraft.trim();
+        if (trimmed) {
+            localStorage.setItem(STORAGE_KEY, trimmed);
+            setApiKey(trimmed);
+            setRemaining(null);
+        } else {
+            localStorage.removeItem(STORAGE_KEY);
+            setApiKey("");
+        }
+        setShowKeyInput(false);
+    }
+
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();
         const trimmed = input.trim();
@@ -41,7 +61,8 @@ export function ChatPanel({ onTasksChanged }: ChatPanelProps) {
         setSending(true);
 
         try {
-            const result = await taskApi.sendChatMessage(trimmed);
+            const result = await taskApi.sendChatMessage(trimmed, apiKey || undefined);
+            setRemaining(result.remaining);
             setMessages((prev) => [
                 ...prev,
                 {
@@ -80,12 +101,45 @@ export function ChatPanel({ onTasksChanged }: ChatPanelProps) {
             <div className="chat-header">
                 <div>
                     <strong>TaskFlow AI</strong>
-                    <span className="chat-subtitle">Powered by Gemini + MCP</span>
+                    <span className="chat-subtitle">
+            {apiKey
+                ? "Personal API Key (Unlimited)"
+                : remaining !== null
+                    ? `Demo mode (${remaining} messages left)`
+                    : "Powered by Gemini + MCP"}
+          </span>
                 </div>
-                <button className="btn-close" onClick={() => setIsOpen(false)} aria-label="Close chat">
-                    &times;
-                </button>
+                <div className="chat-header-actions">
+                    <button
+                        type="button"
+                        className={`btn-key ${apiKey ? "btn-key-active" : ""}`}
+                        onClick={() => {
+                            setKeyDraft(apiKey);
+                            setShowKeyInput((prev) => !prev);
+                        }}
+                        title="Set personal Gemini API Key"
+                    >
+                        {apiKey ? "Key Active" : "API Key"}
+                    </button>
+                    <button className="btn-close" onClick={() => setIsOpen(false)} aria-label="Close chat">
+                        &times;
+                    </button>
+                </div>
             </div>
+
+            {showKeyInput && (
+                <form className="chat-key-bar" onSubmit={handleSaveKey}>
+                    <input
+                        type="password"
+                        value={keyDraft}
+                        onChange={(e) => setKeyDraft(e.target.value)}
+                        placeholder="Paste your Gemini API Key (AIza...)"
+                    />
+                    <button type="submit" className="btn btn-primary">
+                        Save
+                    </button>
+                </form>
+            )}
 
             <div className="chat-messages">
                 {messages.map((msg, idx) => (

@@ -1,6 +1,6 @@
 import type { Task, TaskPayload, TaskPriority, TaskStats, TaskStatus } from "../types/task";
 
-const API_BASE_URL = "http://localhost:4000/api";
+const API_BASE_URL = "/api";
 
 async function handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
@@ -77,15 +77,26 @@ export const taskApi = {
             })
         );
     },
-    async sendChatMessage(message: string): Promise<{ reply: string; toolsUsed: string[] }> {
-        const result = await handleResponse<{ data: { reply: string; toolsUsed: string[] } }>(
+    async sendChatMessage(
+        message: string,
+        customApiKey?: string
+    ): Promise<{ reply: string; toolsUsed: string[]; remaining: number | null }> {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (customApiKey?.trim()) {
+            headers["X-Gemini-Api-Key"] = customApiKey.trim();
+        }
+
+        const result = await handleResponse<{
+            data: { reply: string; toolsUsed: string[]; remaining: number | null };
+        }>(
             await fetch(`${API_BASE_URL}/chat`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers,
                 body: JSON.stringify({ message }),
             })
         );
         return result.data;
     },
+
 };
 

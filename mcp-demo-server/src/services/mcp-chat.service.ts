@@ -31,12 +31,22 @@ async function getMcpClient(): Promise<Client> {
         return mcpClient;
     }
 
-    const mcpServerScript = path.resolve(process.cwd(), "../mcp-demo-mcp/src/index.ts");
+    const isProd = process.env.NODE_ENV === "production";
+    const mcpServerScript = path.resolve(
+        process.cwd(),
+        isProd ? "../mcp-demo-mcp/dist/index.js" : "../mcp-demo-mcp/src/index.ts"
+    );
+    const port = process.env.PORT || "4000";
+
     console.log("[Chat] Connecting to MCP server:", mcpServerScript);
 
     const transport = new StdioClientTransport({
-        command: "npx",
-        args: ["tsx", mcpServerScript],
+        command: isProd ? "node" : "npx",
+        args: isProd ? [mcpServerScript] : ["tsx", mcpServerScript],
+        env: {
+            ...process.env,
+            API_BASE_URL: `http://127.0.0.1:${port}/api`,
+        },
     });
 
     const client = new Client(
@@ -50,15 +60,19 @@ async function getMcpClient(): Promise<Client> {
     return client;
 }
 
+
 export interface ChatResult {
     reply: string;
     toolsUsed: string[];
 }
 
-export async function processChatMessage(userMessage: string): Promise<ChatResult> {
+export async function processChatMessage(
+    userMessage: string,
+    customApiKey?: string
+): Promise<ChatResult> {
     console.log("[Chat] Received message:", userMessage);
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = customApiKey?.trim() || process.env.GEMINI_API_KEY;
     if (!apiKey) {
         throw new Error("GEMINI_API_KEY is missing in .env file");
     }
