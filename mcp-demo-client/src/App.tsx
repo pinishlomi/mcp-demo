@@ -60,12 +60,26 @@ export function App() {
     await loadData();
   }
 
-  async function handleStatusChange(id: number, status: TaskStatus) {
+  async function handleStatusChange(id: number, newStatus: TaskStatus) {
+    // 1. Update UI immediately in state (only the changed task updates)
+    const previousTasks = tasks;
+    setTasks((prev) =>
+        prev.map((task) => (task.id === id ? { ...task, status: newStatus } : task))
+    );
+
     try {
-      await taskApi.updateStatus(id, status);
-      await loadData();
+      const updatedTask = await taskApi.updateStatus(id, newStatus);
+      // Sync with server response
+      setTasks((prev) =>
+          prev.map((task) => (task.id === id ? updatedTask : task))
+      );
+      // Refresh stats silently in the background (no loading spinner)
+      const freshStats = await taskApi.getStats();
+      setStats(freshStats);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update task status");
+      // Rollback if the server request failed
+      setTasks(previousTasks);
+      setError(err instanceof Error ? err.message : "Failed to update status");
     }
   }
 
